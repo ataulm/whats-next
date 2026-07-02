@@ -44,11 +44,13 @@ import kotlin.coroutines.CoroutineContext
 
 @Composable
 fun SearchRoute(
+    onFilmClick: (String) -> Unit,
     controller: SearchController = hiltViewModel()
 ) {
     val uiState: SearchController.UiState by controller.uiState.collectAsStateWithLifecycle()
     SearchScreen(
         uiState = uiState,
+        onFilmClick = onFilmClick,
         onRetry = { controller.loadPopularFilms() }
     )
 }
@@ -56,6 +58,7 @@ fun SearchRoute(
 @Composable
 fun SearchScreen(
     uiState: SearchController.UiState,
+    onFilmClick: (String) -> Unit,
     onRetry: () -> Unit = {}
 ) {
     var query by remember { mutableStateOf("") }
@@ -130,7 +133,10 @@ fun SearchScreen(
                         .fillMaxWidth()
                 ) {
                     items(uiState.popularFilms) { film ->
-                        FilmGridItem(film = film)
+                        FilmGridItem(
+                            film = film,
+                            onClick = { onFilmClick(film.id) }
+                        )
                     }
                 }
             }
@@ -193,12 +199,12 @@ fun SearchScreen(
 }
 
 @Composable
-fun FilmGridItem(film: ApiFilmSummary) {
+fun FilmGridItem(film: ApiFilmSummary, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(6.dp)
-            .clickable { /* Navigate to detail */ }
+            .clickable { onClick() }
     ) {
         Box(
             modifier = Modifier
@@ -260,6 +266,9 @@ private fun com.ataulm.letterboxd.ApiImage?.bestUrl(): String? {
     if (this == null || sizes.isEmpty()) return null
     return sizes.maxByOrNull { it.width }?.url ?: sizes.firstOrNull()?.url
 }
+
+private val ApiFilmSummary.id: String
+    get() = links.firstOrNull { it.type == "letterboxd" }?.id ?: ""
 
 @HiltViewModel
 class SearchController @Inject constructor(
@@ -328,6 +337,7 @@ fun SearchScreenPreview() {
                     links = emptyList()
                 )
             )
-        )
+        ),
+        onFilmClick = {}
     )
 }

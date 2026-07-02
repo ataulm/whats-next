@@ -11,6 +11,7 @@ import androidx.navigation.NavOptions
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.ataulm.whatsnext.details.DetailsRoute
 import com.ataulm.whatsnext.nav.NavRoute
 import com.ataulm.whatsnext.nav.NavigateToSearch
 import com.ataulm.whatsnext.search.SearchRoute
@@ -45,10 +46,15 @@ fun App(
                 LaunchedEffect(Unit) {
                     onAppReady()
                 }
-                SearchRoute()
+                SearchRoute(
+                    onFilmClick = { filmId ->
+                        navController.navigate("film_detail/$filmId")
+                    }
+                )
             }
-            composable(route = NavRoute.FILM_DETAIL) {
-                Text("film detail screen")
+            composable(route = NavRoute.FILM_DETAIL) { backStackEntry ->
+                val filmId = backStackEntry.arguments?.getString("filmId") ?: ""
+                DetailsRoute(filmId = filmId)
             }
             composable(route = NavRoute.WATCH_LIST) {
                 Text("watch list screen")
