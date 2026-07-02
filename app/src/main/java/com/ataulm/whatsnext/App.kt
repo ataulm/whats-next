@@ -54,7 +54,10 @@ fun App(
             }
             composable(route = NavRoute.FILM_DETAIL) { backStackEntry ->
                 val filmId = backStackEntry.arguments?.getString("filmId") ?: ""
-                DetailsRoute(filmId = filmId)
+                DetailsRoute(
+                    filmId = filmId,
+                    onBackClick = { navController.popBackStack() }
+                )
             }
             composable(route = NavRoute.WATCH_LIST) {
                 Text("watch list screen")

@@ -13,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -323,8 +326,27 @@ fun DetailsScreen(
                             }
                         }
                     }
+                    Spacer(modifier = Modifier.navigationBarsPadding().height(24.dp))
                 }
             }
+        }
+
+        // Floating Back Button
+        IconButton(
+            onClick = onBackClick,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .statusBarsPadding()
+                .padding(16.dp)
+                .size(40.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(Color.Black.copy(alpha = 0.5f))
+        ) {
+            Icon(
+                imageVector = ArrowBackIcon,
+                contentDescription = "Back",
+                tint = Color.White
+            )
         }
     }
 }
@@ -333,6 +355,28 @@ private fun ApiImage?.bestUrl(): String? {
     if (this == null || sizes.isEmpty()) return null
     return sizes.maxByOrNull { it.width }?.url ?: sizes.firstOrNull()?.url
 }
+
+val ArrowBackIcon: ImageVector
+    get() = ImageVector.Builder(
+        name = "ArrowBack",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        path(fill = SolidColor(Color.White)) {
+            moveTo(20f, 11f)
+            lineTo(7.8f, 11f)
+            lineTo(13.4f, 5.4f)
+            lineTo(12f, 4f)
+            lineTo(4f, 12f)
+            lineTo(12f, 20f)
+            lineTo(13.4f, 18.6f)
+            lineTo(7.8f, 13f)
+            lineTo(20f, 13f)
+            close()
+        }
+    }.build()
 
 @HiltViewModel
 class DetailsController @Inject constructor(
