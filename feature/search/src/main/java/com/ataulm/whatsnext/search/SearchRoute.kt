@@ -2,7 +2,11 @@ package com.ataulm.whatsnext.search
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -12,20 +16,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import coil.compose.AsyncImage
+import com.ataulm.letterboxd.ApiFilmSummary
 import com.ataulm.letterboxd.LetterboxdRepository
 import com.ataulm.whatsnext.core.MainContext
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
 
@@ -36,12 +49,14 @@ fun SearchRoute(
     val uiState: SearchController.UiState by controller.uiState.collectAsStateWithLifecycle()
     SearchScreen(
         uiState = uiState,
+        onRetry = { controller.loadPopularFilms() }
     )
 }
 
 @Composable
 fun SearchScreen(
     uiState: SearchController.UiState,
+    onRetry: () -> Unit = {}
 ) {
     var query by remember { mutableStateOf("") }
 
@@ -50,23 +65,78 @@ fun SearchScreen(
             .fillMaxSize()
             .background(Color(0xFF14171C)) // Deep dark background matching movie theme
     ) {
-        // 1. Main body content
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = 100.dp), // Avoid overlapping with bottom search bar
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+            modifier = Modifier.fillMaxSize()
         ) {
+            // Header Title
             Text(
-                text = "Search screen",
+                text = "Popular This Week",
                 color = Color.White,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 12.dp)
             )
+
+            // Dynamic Content
+            if (uiState.isLoading && uiState.popularFilms.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator(color = Color(0xFFFF9F54))
+                }
+            } else if (uiState.errorMessageRes != null && uiState.popularFilms.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(24.dp)
+                    ) {
+                        Text(
+                            text = stringResource(uiState.errorMessageRes),
+                            color = Color(0xFFFF6B6B),
+                            fontSize = 15.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Button(
+                            onClick = onRetry,
+                            colors = ButtonDefaults.buttonColors(
+                                backgroundColor = Color(0xFFFF9F54),
+                                contentColor = Color.Black
+                            ),
+                            shape = RoundedCornerShape(20.dp)
+                        ) {
+                            Text(
+                                text = "Retry",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
+                }
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Fixed(3),
+                    contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 100.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                ) {
+                    items(uiState.popularFilms) { film ->
+                        FilmGridItem(film = film)
+                    }
+                }
+            }
         }
 
-        // 2. Bottom section containing the Search Bar
+        // Floating Bottom Search Bar
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -122,6 +192,75 @@ fun SearchScreen(
     }
 }
 
+@Composable
+fun FilmGridItem(film: ApiFilmSummary) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(6.dp)
+            .clickable { /* Navigate to detail */ }
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(2f / 3f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(Color(0xFF242932))
+        ) {
+            val posterUrl = film.poster.bestUrl()
+            if (posterUrl != null) {
+                AsyncImage(
+                    model = posterUrl,
+                    contentDescription = film.name,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(8.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = film.name,
+                        color = Color.White,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = film.name,
+            color = Color.White,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (film.releaseYear != null) {
+            Text(
+                text = film.releaseYear.toString(),
+                color = Color(0xFF888E9E),
+                fontSize = 10.sp,
+                maxLines = 1,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+private fun com.ataulm.letterboxd.ApiImage?.bestUrl(): String? {
+    if (this == null || sizes.isEmpty()) return null
+    return sizes.maxByOrNull { it.width }?.url ?: sizes.firstOrNull()?.url
+}
+
 @HiltViewModel
 class SearchController @Inject constructor(
     private val letterboxdRepository: LetterboxdRepository,
@@ -132,9 +271,32 @@ class SearchController @Inject constructor(
         MutableStateFlow(UiState())
     val uiState = _uiState.asStateFlow()
 
+    init {
+        loadPopularFilms()
+    }
+
+    fun loadPopularFilms() {
+        _uiState.update { it.copy(isLoading = true, errorMessageRes = null) }
+        viewModelScope.launch(mainContext) {
+            try {
+                val films = letterboxdRepository.fetchPopularFilmsThisWeek()
+                _uiState.update { it.copy(isLoading = false, popularFilms = films) }
+            } catch (exception: Exception) {
+                if (exception is CancellationException) throw exception
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        errorMessageRes = R.string.something_went_wrong
+                    )
+                }
+            }
+        }
+    }
+
     data class UiState(
         val isLoading: Boolean = false,
-        @StringRes val errorMessageRes: Int? = null
+        @StringRes val errorMessageRes: Int? = null,
+        val popularFilms: List<ApiFilmSummary> = emptyList()
     )
 }
 
@@ -142,6 +304,30 @@ class SearchController @Inject constructor(
 @Composable
 fun SearchScreenPreview() {
     SearchScreen(
-        uiState = SearchController.UiState()
+        uiState = SearchController.UiState(
+            popularFilms = listOf(
+                ApiFilmSummary(
+                    name = "Inception",
+                    releaseYear = 2010,
+                    directors = emptyList(),
+                    poster = null,
+                    links = emptyList()
+                ),
+                ApiFilmSummary(
+                    name = "Pulp Fiction",
+                    releaseYear = 1994,
+                    directors = emptyList(),
+                    poster = null,
+                    links = emptyList()
+                ),
+                ApiFilmSummary(
+                    name = "The Dark Knight",
+                    releaseYear = 2008,
+                    directors = emptyList(),
+                    poster = null,
+                    links = emptyList()
+                )
+            )
+        )
     )
 }

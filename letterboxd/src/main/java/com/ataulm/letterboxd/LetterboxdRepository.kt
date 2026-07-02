@@ -15,4 +15,9 @@ interface LetterboxdRepository : LetterboxdApi {
      * proxy for whether the user thinks they're signed in (which can inform what UI to show).
      */
     fun hasUserAccessToken(): Boolean
+
+    /**
+     * Fetches popular films for this week, up to the top 50.
+     */
+    suspend fun fetchPopularFilmsThisWeek(): List<ApiFilmSummary>
 }
