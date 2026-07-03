@@ -38,8 +38,9 @@ class WhatsNextRepository(
             if ("FilmSearchItem" != searchItem.type) {
                 continue
             }
-            val filmSummary = filmSummaryConverter.convert(searchItem.filmSummary)
-            filmSummaries.add(filmSummary)
+            val filmSummary = searchItem.filmSummary ?: continue
+            val converted = filmSummaryConverter.convert(filmSummary)
+            filmSummaries.add(converted)
         }
         filmSummaries
     }

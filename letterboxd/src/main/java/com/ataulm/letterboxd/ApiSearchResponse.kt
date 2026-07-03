@@ -18,6 +18,6 @@ data class ApiSearchResponse(
         val type: String,
 
         @field:Json(name = "film")
-        val filmSummary: ApiFilmSummary
+        val filmSummary: ApiFilmSummary?
     )
 }
