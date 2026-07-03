@@ -2,15 +2,22 @@ package com.ataulm.whatsnext.details
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -32,6 +39,8 @@ import com.ataulm.letterboxd.ApiFilm
 import com.ataulm.letterboxd.ApiImage
 import com.ataulm.letterboxd.LetterboxdRepository
 import com.ataulm.whatsnext.core.MainContext
+import com.ataulm.whatsnext.model.FilmRating
+import com.ataulm.whatsnext.model.FilmRelationship
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,6 +60,9 @@ fun DetailsRoute(
     DetailsScreen(
         uiState = uiState,
         onBackClick = onBackClick,
+        onWatchedToggle = { controller.toggleWatched() },
+        onLikedToggle = { controller.toggleLiked() },
+        onRatingChange = { rating -> controller.setRating(rating) },
         onRetry = { controller.loadFilmDetails() }
     )
 }
@@ -59,6 +71,9 @@ fun DetailsRoute(
 fun DetailsScreen(
     uiState: DetailsController.UiState,
     onBackClick: () -> Unit = {},
+    onWatchedToggle: () -> Unit = {},
+    onLikedToggle: () -> Unit = {},
+    onRatingChange: (FilmRating) -> Unit = {},
     onRetry: () -> Unit = {}
 ) {
     Box(
@@ -213,6 +228,18 @@ fun DetailsScreen(
                         .padding(horizontal = 16.dp)
                         .offset(y = (-20).dp)
                 ) {
+                    // Interactive Relationship Panel (only if authenticated)
+                    val relationship = uiState.relationship
+                    if (relationship != null) {
+                        RelationshipPanel(
+                            relationship = relationship,
+                            isUpdating = uiState.isUpdatingRelationship,
+                            onWatchedToggle = onWatchedToggle,
+                            onLikedToggle = onLikedToggle,
+                            onRatingChange = onRatingChange
+                        )
+                    }
+
                     // Tagline
                     val tagline = film.tagline
                     if (!tagline.isNullOrBlank()) {
@@ -351,6 +378,137 @@ fun DetailsScreen(
     }
 }
 
+@Composable
+fun RelationshipPanel(
+    relationship: FilmRelationship,
+    isUpdating: Boolean,
+    onWatchedToggle: () -> Unit,
+    onLikedToggle: () -> Unit,
+    onRatingChange: (FilmRating) -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 20.dp),
+        backgroundColor = Color(0xFF1E2229),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2C313C))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            // Watched & Liked Section
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // Watched Button
+                IconButton(
+                    onClick = onWatchedToggle,
+                    enabled = !isUpdating,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(if (relationship.watched) Color(0xFFFF9F54).copy(alpha = 0.15f) else Color.Transparent)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = "Watched",
+                        tint = if (relationship.watched) Color(0xFFFF9F54) else Color(0xFF888E9E),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+
+                // Liked Button
+                IconButton(
+                    onClick = onLikedToggle,
+                    enabled = !isUpdating,
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(if (relationship.liked) Color(0xFFFF4B4B).copy(alpha = 0.15f) else Color.Transparent)
+                ) {
+                    Icon(
+                        imageVector = if (relationship.liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
+                        contentDescription = "Liked",
+                        tint = if (relationship.liked) Color(0xFFFF4B4B) else Color(0xFF888E9E),
+                        modifier = Modifier.size(22.dp)
+                    )
+                }
+            }
+
+            // Star Rating Section
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                val currentRating = relationship.rating.toFloat()
+                for (i in 1..5) {
+                    val starRating = i.toFloat()
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clickable(enabled = !isUpdating) {
+                                val nextRating = when {
+                                    currentRating == starRating -> FilmRating.fromFloat(starRating - 0.5f)
+                                    currentRating == starRating - 0.5f -> FilmRating.UNRATED
+                                    else -> FilmRating.fromFloat(starRating)
+                                }
+                                onRatingChange(nextRating)
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (currentRating >= starRating) {
+                            // Full Star
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = Color(0xFFFF9F54),
+                                modifier = Modifier.size(22.dp)
+                            )
+                        } else if (currentRating == starRating - 0.5f) {
+                            // Half Star
+                            Box(modifier = Modifier.size(22.dp)) {
+                                Icon(
+                                    imageVector = Icons.Default.Star,
+                                    contentDescription = null,
+                                    tint = Color(0xFF2C313C),
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxHeight()
+                                        .fillMaxWidth(0.5f)
+                                        .clipToBounds()
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Star,
+                                        contentDescription = null,
+                                        tint = Color(0xFFFF9F54),
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                        } else {
+                            // Empty Star
+                            Icon(
+                                imageVector = Icons.Default.Star,
+                                contentDescription = null,
+                                tint = Color(0xFF2C313C),
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 private fun ApiImage?.bestUrl(): String? {
     if (this == null || sizes.isEmpty()) return null
     return sizes.maxByOrNull { it.width }?.url ?: sizes.firstOrNull()?.url
@@ -397,9 +555,10 @@ class DetailsController @Inject constructor(
     fun loadFilmDetails() {
         _uiState.update { it.copy(isLoading = true, errorMessageRes = null) }
         viewModelScope.launch(mainContext) {
+            // 1. Fetch film details (critical)
             try {
                 val film = letterboxdRepository.film(filmId)
-                _uiState.update { it.copy(isLoading = false, film = film) }
+                _uiState.update { it.copy(film = film) }
             } catch (exception: Exception) {
                 if (exception is CancellationException) throw exception
                 _uiState.update {
@@ -408,14 +567,119 @@ class DetailsController @Inject constructor(
                         errorMessageRes = R.string.something_went_wrong
                     )
                 }
+                return@launch
             }
+
+            // 2. Fetch film relationship (optional - won't block details if unauthenticated)
+            try {
+                val apiRelationship = letterboxdRepository.filmRelationship(filmId)
+                val domainRelationship = FilmRelationship(
+                    watched = apiRelationship.watched,
+                    liked = apiRelationship.liked,
+                    inWatchlist = apiRelationship.inWatchlist,
+                    rating = FilmRating.fromFloat(apiRelationship.rating)
+                )
+                _uiState.update { it.copy(isLoading = false, relationship = domainRelationship) }
+            } catch (exception: Exception) {
+                if (exception is CancellationException) throw exception
+                // Simply mark loading as false and leave relationship as null
+                _uiState.update { it.copy(isLoading = false, relationship = null) }
+            }
+        }
+    }
+
+    fun toggleWatched() {
+        val current = _uiState.value.relationship ?: return
+        val newWatched = !current.watched
+        val newRating = if (!newWatched) FilmRating.UNRATED else current.rating
+        updateRelationship(
+            watched = newWatched,
+            liked = current.liked,
+            inWatchlist = current.inWatchlist,
+            rating = newRating
+        )
+    }
+
+    fun toggleLiked() {
+        val current = _uiState.value.relationship ?: return
+        updateRelationship(
+            watched = current.watched,
+            liked = !current.liked,
+            inWatchlist = current.inWatchlist,
+            rating = current.rating
+        )
+    }
+
+    fun setRating(newRating: FilmRating) {
+        val current = _uiState.value.relationship ?: return
+        val newWatched = if (newRating != FilmRating.UNRATED) true else current.watched
+        updateRelationship(
+            watched = newWatched,
+            liked = current.liked,
+            inWatchlist = current.inWatchlist,
+            rating = newRating
+        )
+    }
+
+    private fun updateRelationship(
+        watched: Boolean,
+        liked: Boolean,
+        inWatchlist: Boolean,
+        rating: FilmRating
+    ) {
+        _uiState.update { it.copy(isUpdatingRelationship = true) }
+        viewModelScope.launch(mainContext) {
+            try {
+                val response = letterboxdRepository.updateFilmRelationship(
+                    filmId,
+                    com.ataulm.letterboxd.ApiFilmRelationshipUpdateRequest(
+                        watched = watched,
+                        liked = liked,
+                        inWatchlist = inWatchlist,
+                        rating = rating.toApiValue()
+                    )
+                )
+                val domainRelationship = FilmRelationship(
+                    watched = response.data.watched,
+                    liked = response.data.liked,
+                    inWatchlist = response.data.inWatchlist,
+                    rating = FilmRating.fromFloat(response.data.rating)
+                )
+                _uiState.update {
+                    it.copy(
+                        isUpdatingRelationship = false,
+                        relationship = domainRelationship
+                    )
+                }
+            } catch (exception: Exception) {
+                if (exception is CancellationException) throw exception
+                _uiState.update { it.copy(isUpdatingRelationship = false) }
+            }
+        }
+    }
+
+    private fun FilmRating.toApiValue(): String {
+        return when (this) {
+            FilmRating.UNRATED -> "null"
+            FilmRating.HALF -> "0.5"
+            FilmRating.ONE -> "1"
+            FilmRating.ONE_HALF -> "1.5"
+            FilmRating.TWO -> "2"
+            FilmRating.TWO_HALF -> "2.5"
+            FilmRating.THREE -> "3"
+            FilmRating.THREE_HALF -> "3.5"
+            FilmRating.FOUR -> "4"
+            FilmRating.FOUR_HALF -> "4.5"
+            FilmRating.FIVE -> "5"
         }
     }
 
     data class UiState(
         val isLoading: Boolean = false,
         @StringRes val errorMessageRes: Int? = null,
-        val film: ApiFilm? = null
+        val film: ApiFilm? = null,
+        val relationship: FilmRelationship? = null,
+        val isUpdatingRelationship: Boolean = false
     )
 }
 
@@ -452,6 +716,12 @@ fun DetailsScreenPreview() {
                         )
                     )
                 )
+            ),
+            relationship = FilmRelationship(
+                watched = true,
+                liked = true,
+                inWatchlist = false,
+                rating = FilmRating.FOUR_HALF
             )
         )
     )
