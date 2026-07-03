@@ -59,9 +59,6 @@ fun App(
                     onBackClick = { navController.popBackStack() }
                 )
             }
-            composable(route = NavRoute.WATCH_LIST) {
-                Text("watch list screen")
-            }
         }
     }
 }
