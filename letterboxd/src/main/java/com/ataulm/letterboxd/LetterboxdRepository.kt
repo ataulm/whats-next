@@ -20,4 +20,9 @@ interface LetterboxdRepository : LetterboxdApi {
      * Fetches popular films for this week, up to the top 50.
      */
     suspend fun fetchPopularFilmsThisWeek(): List<ApiFilmSummary>
+
+    /**
+     * Fetches recently viewed films, ordered by last accessed timestamp.
+     */
+    suspend fun fetchRecentlyViewed(): List<ApiFilmSummary>
 }

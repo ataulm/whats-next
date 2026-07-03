@@ -22,6 +22,18 @@ internal class LetterboxdRepositoryImpl @Inject constructor(
         return authRepository.getUserAccessToken() != null
     }
 
+    override suspend fun fetchRecentlyViewed(): List<ApiFilmSummary> {
+        return whatsNextDao.getRecentlyViewed(limit = 10).map { detail ->
+            ApiFilmSummary(
+                name = detail.name,
+                releaseYear = detail.releaseYear,
+                directors = null,
+                poster = detail.poster,
+                links = detail.links
+            )
+        }
+    }
+
     override suspend fun film(letterboxdId: String): ApiFilm {
         return try {
             val apiFilm = letterboxdApi.film(letterboxdId)

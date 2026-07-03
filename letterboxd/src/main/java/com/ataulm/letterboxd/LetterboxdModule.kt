@@ -52,7 +52,9 @@ internal interface LetterboxdModule {
                 application,
                 WhatsNextDatabase::class.java,
                 "whatsnext.db"
-            ).build()
+            )
+            .fallbackToDestructiveMigration()
+            .build()
         }
 
         @Singleton

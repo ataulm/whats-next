@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -59,6 +60,11 @@ fun SearchRoute(
     controller: SearchController = hiltViewModel()
 ) {
     val uiState: SearchController.UiState by controller.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(Unit) {
+        controller.loadRecentlyViewed()
+    }
+
     SearchScreen(
         uiState = uiState,
         onQueryChange = { query -> controller.onQueryChange(query) },
@@ -90,77 +96,100 @@ fun SearchScreen(
             .fillMaxSize()
             .background(Color(0xFF14171C)) // Deep dark background matching movie theme
     ) {
-        // 1. Popular Films Grid (Main Screen Background Content)
-        Column(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            // Header Title
-            Text(
-                text = "Popular This Week",
-                color = Color.White,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.ExtraBold,
-                modifier = Modifier.padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 12.dp)
-            )
-
-            // Dynamic Popular Content
-            if (uiState.isLoading && uiState.popularFilms.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
+        // 1. Popular Films Grid & Recently Viewed (Main Screen Background Content)
+        if (uiState.isLoading && uiState.popularFilms.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = Color(0xFFFF9F54))
+            }
+        } else if (uiState.errorMessageRes != null && uiState.popularFilms.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.padding(24.dp)
                 ) {
-                    CircularProgressIndicator(color = Color(0xFFFF9F54))
-                }
-            } else if (uiState.errorMessageRes != null && uiState.popularFilms.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.padding(24.dp)
+                    Text(
+                        text = stringResource(uiState.errorMessageRes),
+                        color = Color(0xFFFF6B6B),
+                        fontSize = 15.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(
+                        onClick = onRetry,
+                        colors = ButtonDefaults.buttonColors(
+                            backgroundColor = Color(0xFFFF9F54),
+                            contentColor = Color.Black
+                        ),
+                        shape = RoundedCornerShape(20.dp)
                     ) {
                         Text(
-                            text = stringResource(uiState.errorMessageRes),
-                            color = Color(0xFFFF6B6B),
-                            fontSize = 15.sp,
-                            textAlign = TextAlign.Center
+                            text = "Retry",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Button(
-                            onClick = onRetry,
-                            colors = ButtonDefaults.buttonColors(
-                                backgroundColor = Color(0xFFFF9F54),
-                                contentColor = Color.Black
-                            ),
-                            shape = RoundedCornerShape(20.dp)
+                    }
+                }
+            }
+        } else {
+            LazyVerticalGrid(
+                columns = GridCells.Fixed(3),
+                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 100.dp),
+                modifier = Modifier.fillMaxSize()
+            ) {
+                // Recently Viewed Section
+                if (uiState.recentlyViewed.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(
+                            text = "Recently Viewed",
+                            color = Color.White,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(start = 8.dp, top = 24.dp, end = 8.dp, bottom = 8.dp)
+                        )
+                    }
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        androidx.compose.foundation.lazy.LazyRow(
+                            contentPadding = PaddingValues(horizontal = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 16.dp)
                         ) {
-                            Text(
-                                text = "Retry",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            )
+                            items(uiState.recentlyViewed) { film ->
+                                RecentlyViewedItem(film = film, onClick = { onFilmClick(film.id) })
+                            }
                         }
                     }
                 }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 100.dp),
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth()
-                ) {
-                    items(uiState.popularFilms) { film ->
-                        FilmGridItem(
-                            film = film,
-                            onClick = { onFilmClick(film.id) }
+
+                // Header Title
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        text = "Popular This Week",
+                        color = Color.White,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.padding(
+                            start = 8.dp,
+                            top = if (uiState.recentlyViewed.isNotEmpty()) 8.dp else 24.dp,
+                            end = 8.dp,
+                            bottom = 12.dp
                         )
-                    }
+                    )
+                }
+
+                // Grid Items
+                items(uiState.popularFilms) { film ->
+                    FilmGridItem(
+                        film = film,
+                        onClick = { onFilmClick(film.id) }
+                    )
                 }
             }
         }
@@ -461,6 +490,60 @@ fun FilmGridItem(film: ApiFilmSummary, onClick: () -> Unit) {
     }
 }
 
+@Composable
+fun RecentlyViewedItem(film: ApiFilmSummary, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .width(80.dp)
+            .clickable { onClick() }
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(2f / 3f)
+                .clip(RoundedCornerShape(8.dp))
+                .background(Color(0xFF242932))
+        ) {
+            val posterUrl = film.poster.bestUrl()
+            if (posterUrl != null) {
+                AsyncImage(
+                    model = posterUrl,
+                    contentDescription = film.name,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = film.name,
+                        color = Color.White,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = film.name,
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
 private fun com.ataulm.letterboxd.ApiImage?.bestUrl(): String? {
     if (this == null || sizes.isEmpty()) return null
     return sizes.maxByOrNull { it.width }?.url ?: sizes.firstOrNull()?.url
@@ -571,6 +654,17 @@ class SearchController @Inject constructor(
         }
     }
 
+    fun loadRecentlyViewed() {
+        viewModelScope.launch(mainContext) {
+            try {
+                val films = letterboxdRepository.fetchRecentlyViewed()
+                _uiState.update { it.copy(recentlyViewed = films) }
+            } catch (exception: Exception) {
+                if (exception is CancellationException) throw exception
+            }
+        }
+    }
+
     data class UiState(
         val isLoading: Boolean = false,
         @StringRes val errorMessageRes: Int? = null,
@@ -579,7 +673,8 @@ class SearchController @Inject constructor(
         val isSearchActive: Boolean = false,
         val isSearchLoading: Boolean = false,
         val searchResults: List<ApiFilmSummary> = emptyList(),
-        @StringRes val searchErrorRes: Int? = null
+        @StringRes val searchErrorRes: Int? = null,
+        val recentlyViewed: List<ApiFilmSummary> = emptyList()
     )
 }
 
@@ -606,6 +701,22 @@ fun SearchScreenPreview() {
                 ApiFilmSummary(
                     name = "The Dark Knight",
                     releaseYear = 2008,
+                    directors = emptyList(),
+                    poster = null,
+                    links = emptyList()
+                )
+            ),
+            recentlyViewed = listOf(
+                ApiFilmSummary(
+                    name = "Interstellar",
+                    releaseYear = 2014,
+                    directors = emptyList(),
+                    poster = null,
+                    links = emptyList()
+                ),
+                ApiFilmSummary(
+                    name = "The Matrix",
+                    releaseYear = 1999,
                     directors = emptyList(),
                     poster = null,
                     links = emptyList()

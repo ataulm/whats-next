@@ -99,6 +99,9 @@ interface WhatsNextDao {
     @Query("SELECT * FROM film_details WHERE letterboxdId = :id")
     suspend fun getFilmDetail(id: String): CachedFilmDetail?
 
+    @Query("SELECT * FROM film_details ORDER BY lastAccessed DESC LIMIT :limit")
+    suspend fun getRecentlyViewed(limit: Int): List<CachedFilmDetail>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFilmDetail(film: CachedFilmDetail)
 
@@ -114,7 +117,7 @@ interface WhatsNextDao {
 
 @Database(
     entities = [CachedPopularFilm::class, CachedFilmDetail::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 @TypeConverters(WhatsNextTypeConverters::class)
