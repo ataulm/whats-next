@@ -27,7 +27,8 @@ data class CachedFilmDetail(
     val backdrop: ApiImage?,
     val links: List<ApiLink>,
     val genres: List<ApiGenre>?,
-    val contributions: List<ApiContribution>?
+    val contributions: List<ApiContribution>?,
+    val lastAccessed: Long = System.currentTimeMillis()
 )
 
 internal object WhatsNextTypeConverters {
@@ -100,6 +101,15 @@ interface WhatsNextDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertFilmDetail(film: CachedFilmDetail)
+
+    @Query("DELETE FROM film_details WHERE letterboxdId NOT IN (SELECT letterboxdId FROM film_details ORDER BY lastAccessed DESC LIMIT :maxItems)")
+    suspend fun pruneFilmDetails(maxItems: Int)
+
+    @Transaction
+    suspend fun insertAndPruneFilmDetail(film: CachedFilmDetail, maxItems: Int = 100) {
+        insertFilmDetail(film)
+        pruneFilmDetails(maxItems)
+    }
 }
 
 @Database(

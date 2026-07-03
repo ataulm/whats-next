@@ -25,12 +25,18 @@ internal class LetterboxdRepositoryImpl @Inject constructor(
     override suspend fun film(letterboxdId: String): ApiFilm {
         return try {
             val apiFilm = letterboxdApi.film(letterboxdId)
-            whatsNextDao.insertFilmDetail(apiFilm.toEntity(letterboxdId))
+            whatsNextDao.insertAndPruneFilmDetail(apiFilm.toEntity(letterboxdId), maxItems = 100)
             apiFilm
         } catch (exception: Exception) {
             if (exception is kotlinx.coroutines.CancellationException) throw exception
             val cached = whatsNextDao.getFilmDetail(letterboxdId)
-            cached?.toApi() ?: throw exception
+            if (cached != null) {
+                // Keep it fresh in LRU list by updating its lastAccessed timestamp
+                whatsNextDao.insertFilmDetail(cached.copy(lastAccessed = System.currentTimeMillis()))
+                cached.toApi()
+            } else {
+                throw exception
+            }
         }
     }
 
