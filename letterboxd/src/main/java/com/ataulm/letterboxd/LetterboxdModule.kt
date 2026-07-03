@@ -47,6 +47,22 @@ internal interface LetterboxdModule {
 
         @Singleton
         @Provides
+        fun providesDatabase(application: Application): WhatsNextDatabase {
+            return androidx.room.Room.databaseBuilder(
+                application,
+                WhatsNextDatabase::class.java,
+                "whatsnext.db"
+            ).build()
+        }
+
+        @Singleton
+        @Provides
+        fun providesDao(database: WhatsNextDatabase): WhatsNextDao {
+            return database.dao()
+        }
+
+        @Singleton
+        @Provides
         fun providesLocalTokensStorage(application: Application): LocalTokensStorage =
             LocalTokensStorage.create(application)
 
