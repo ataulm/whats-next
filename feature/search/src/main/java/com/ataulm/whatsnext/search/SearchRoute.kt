@@ -3,6 +3,8 @@ package com.ataulm.whatsnext.search
 import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,6 +25,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -83,6 +87,13 @@ fun SearchScreen(
     onRetry: () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
+    val focusRequester = remember { FocusRequester() }
+
+    LaunchedEffect(uiState.isSearchActive) {
+        if (uiState.isSearchActive) {
+            focusRequester.requestFocus()
+        }
+    }
 
     if (uiState.isSearchActive) {
         BackHandler {
@@ -96,17 +107,21 @@ fun SearchScreen(
             .fillMaxSize()
             .background(Color(0xFF14171C)) // Deep dark background matching movie theme
     ) {
-        // 1. Popular Films Grid & Recently Viewed (Main Screen Background Content)
+        // 1. Popular Films Grid (Main Screen Background Content)
         if (uiState.isLoading && uiState.popularFilms.isEmpty()) {
             Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding(),
                 contentAlignment = Alignment.Center
             ) {
                 CircularProgressIndicator(color = Color(0xFFFF9F54))
             }
         } else if (uiState.errorMessageRes != null && uiState.popularFilms.isEmpty()) {
             Box(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding(),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -139,48 +154,19 @@ fun SearchScreen(
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Fixed(3),
-                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 100.dp),
-                modifier = Modifier.fillMaxSize()
+                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 24.dp, bottom = 120.dp), // Padding to avoid overlapping the bottom stories row
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
             ) {
-                // Recently Viewed Section
-                if (uiState.recentlyViewed.isNotEmpty()) {
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text(
-                            text = "Recently Viewed",
-                            color = Color.White,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(start = 8.dp, top = 24.dp, end = 8.dp, bottom = 8.dp)
-                        )
-                    }
-                    item(span = { GridItemSpan(maxLineSpan) }) {
-                        androidx.compose.foundation.lazy.LazyRow(
-                            contentPadding = PaddingValues(horizontal = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 16.dp)
-                        ) {
-                            items(uiState.recentlyViewed) { film ->
-                                RecentlyViewedItem(film = film, onClick = { onFilmClick(film.id) })
-                            }
-                        }
-                    }
-                }
-
-                // Header Title
+                // Header Title (spans 3 columns!)
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Text(
                         text = "Popular This Week",
                         color = Color.White,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.padding(
-                            start = 8.dp,
-                            top = if (uiState.recentlyViewed.isNotEmpty()) 8.dp else 24.dp,
-                            end = 8.dp,
-                            bottom = 12.dp
-                        )
+                        modifier = Modifier.padding(start = 8.dp, bottom = 12.dp)
                     )
                 }
 
@@ -194,169 +180,281 @@ fun SearchScreen(
             }
         }
 
-        // 2. Search Results Overlay (slides/fades on top of popular films)
-        if (uiState.isSearchActive) {
-            Box(
+        // 2. Floating Bottom "Stories" Bar (always present, but layered behind search results overlay)
+        Card(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth(),
+            backgroundColor = Color(0xFF1E2229),
+            elevation = 8.dp,
+            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF2C313C).copy(alpha = 0.5f))
+        ) {
+            androidx.compose.foundation.lazy.LazyRow(
+                contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 0.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color(0xFF14171C))
-                    .statusBarsPadding()
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
             ) {
-                if (uiState.isSearchLoading) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
+                // First Item: Search Button "Story"
+                item {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .width(64.dp)
+                            .clickable { onSearchActiveChange(true) }
                     ) {
-                        CircularProgressIndicator(color = Color(0xFFFF9F54))
-                    }
-                } else if (uiState.searchErrorRes != null) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(uiState.searchErrorRes),
-                            color = Color(0xFFFF6B6B),
-                            fontSize = 15.sp,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                } else if (uiState.searchQuery.isBlank()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF242932))
+                                .border(
+                                    1.5.dp,
+                                    Color(0xFFFF9F54),
+                                    CircleShape
+                                ),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
                                 imageVector = Icons.Default.Search,
-                                contentDescription = null,
-                                tint = Color(0xFF5D6370),
-                                modifier = Modifier.size(48.dp)
-                            )
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = "Type to search films...",
-                                color = Color(0xFF888E9E),
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium
+                                contentDescription = "Search",
+                                tint = Color(0xFFFF9F54),
+                                modifier = Modifier.size(24.dp)
                             )
                         }
-                    }
-                } else if (uiState.searchResults.isEmpty()) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "No results found for \"${uiState.searchQuery}\"",
-                            color = Color(0xFF888E9E),
-                            fontSize = 15.sp,
-                            textAlign = TextAlign.Center
+                            text = "Search",
+                            color = Color(0xFFFF9F54),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 100.dp)
+                }
+
+                // Remaining Items: Recently Viewed circular movie stories!
+                items(uiState.recentlyViewed) { film ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .width(64.dp)
+                            .clickable { onFilmClick(film.id) }
                     ) {
-                        items(uiState.searchResults) { film ->
-                            SearchResultItem(
-                                film = film,
-                                onClick = {
-                                    focusManager.clearFocus()
-                                    onFilmClick(film.id)
+                        Box(
+                            modifier = Modifier
+                                .size(56.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFF242932))
+                                .border(
+                                    1.5.dp,
+                                    Color(0xFF888E9E),
+                                    CircleShape
+                                )
+                        ) {
+                            val posterUrl = film.poster.bestUrl()
+                            if (posterUrl != null) {
+                                AsyncImage(
+                                    model = posterUrl,
+                                    contentDescription = film.name,
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Box(
+                                    modifier = Modifier.fillMaxSize().padding(4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = film.name,
+                                        color = Color.White,
+                                        fontSize = 8.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 }
-                            )
+                            }
                         }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = film.name,
+                            color = Color.White,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.fillMaxWidth(),
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }
         }
 
-        // 3. Floating Bottom Search Bar (stays on top of z-order)
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = 16.dp, vertical = 16.dp)
-        ) {
-            TextField(
-                value = uiState.searchQuery,
-                onValueChange = onQueryChange,
-                placeholder = {
+        // 3. Search Results Overlay (slides/fades on top of everything, including bottom bar!)
+        if (uiState.isSearchActive) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFF14171C))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .statusBarsPadding() // Safely shifts everything in the overlay below the status bar
+                ) {
+                    // Search Bar at the TOP of the search results overlay
                     Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 12.dp)
                     ) {
-                        Text(
-                            text = "Search films, directors, or cast...",
-                            color = Color(0xFF5D6370),
-                            fontSize = 15.sp,
-                            textAlign = TextAlign.Center
+                        TextField(
+                            value = uiState.searchQuery,
+                            onValueChange = onQueryChange,
+                            placeholder = {
+                                Text(
+                                    text = "Search films, directors, or cast...",
+                                    color = Color(0xFF5D6370),
+                                    fontSize = 15.sp
+                                )
+                            },
+                            leadingIcon = {
+                                IconButton(
+                                    onClick = {
+                                        focusManager.clearFocus()
+                                        onSearchActiveChange(false)
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.ArrowBack,
+                                        contentDescription = "Back",
+                                        tint = Color.White
+                                    )
+                                }
+                            },
+                            trailingIcon = if (uiState.searchQuery.isNotEmpty()) {
+                                {
+                                    IconButton(onClick = { onQueryChange("") }) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Clear",
+                                            tint = Color.White
+                                        )
+                                    }
+                                }
+                            } else null,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(56.dp)
+                                .clip(RoundedCornerShape(28.dp))
+                                .focusRequester(focusRequester),
+                            colors = TextFieldDefaults.textFieldColors(
+                                backgroundColor = Color(0xFF242932),
+                                textColor = Color.White,
+                                cursorColor = Color(0xFFFF9F54),
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                disabledIndicatorColor = Color.Transparent
+                            ),
+                            textStyle = TextStyle(
+                                color = Color.White,
+                                fontSize = 15.sp
+                            ),
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                imeAction = ImeAction.Search
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onSearch = {
+                                    focusManager.clearFocus()
+                                }
+                            )
                         )
                     }
-                },
-                leadingIcon = if (uiState.isSearchActive) {
-                    {
-                        IconButton(
-                            onClick = {
-                                focusManager.clearFocus()
-                                onSearchActiveChange(false)
+
+                    // Dynamic Search Results Content
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                    ) {
+                        if (uiState.isSearchLoading) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator(color = Color(0xFFFF9F54))
                             }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.ArrowBack,
-                                contentDescription = "Back",
-                                tint = Color.White
-                            )
+                        } else if (uiState.searchErrorRes != null) {
+                            Box(
+                                modifier = Modifier.fillMaxSize().padding(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = stringResource(uiState.searchErrorRes),
+                                    color = Color(0xFFFF6B6B),
+                                    fontSize = 15.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        } else if (uiState.searchQuery.isBlank()) {
+                            Box(
+                                modifier = Modifier.fillMaxSize().padding(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Icon(
+                                        imageVector = Icons.Default.Search,
+                                        contentDescription = null,
+                                        tint = Color(0xFF5D6370),
+                                        modifier = Modifier.size(48.dp)
+                                    )
+                                    Spacer(modifier = Modifier.height(12.dp))
+                                    Text(
+                                        text = "Type to search films...",
+                                        color = Color(0xFF888E9E),
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                            }
+                        } else if (uiState.searchResults.isEmpty()) {
+                            Box(
+                                modifier = Modifier.fillMaxSize().padding(24.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "No results found for \"${uiState.searchQuery}\"",
+                                    color = Color(0xFF888E9E),
+                                    fontSize = 15.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 24.dp)
+                            ) {
+                                items(uiState.searchResults) { film ->
+                                    SearchResultItem(
+                                        film = film,
+                                        onClick = {
+                                            focusManager.clearFocus()
+                                            onFilmClick(film.id)
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
-                } else null,
-                trailingIcon = if (uiState.isSearchActive && uiState.searchQuery.isNotEmpty()) {
-                    {
-                        IconButton(onClick = { onQueryChange("") }) {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Clear",
-                                tint = Color.White
-                            )
-                        }
-                    }
-                } else null,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp)
-                    .clip(RoundedCornerShape(28.dp))
-                    .onFocusChanged { focusState ->
-                        if (focusState.isFocused) {
-                            onSearchActiveChange(true)
-                        }
-                    },
-                colors = TextFieldDefaults.textFieldColors(
-                    backgroundColor = Color(0xFF242932),
-                    textColor = Color.White,
-                    cursorColor = Color(0xFFFF9F54),
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    disabledIndicatorColor = Color.Transparent
-                ),
-                textStyle = TextStyle(
-                    color = Color.White,
-                    fontSize = 15.sp,
-                    textAlign = if (uiState.isSearchActive) TextAlign.Start else TextAlign.Center
-                ),
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    imeAction = ImeAction.Search
-                ),
-                keyboardActions = KeyboardActions(
-                    onSearch = {
-                        focusManager.clearFocus()
-                    }
-                )
-            )
+                }
+            }
         }
     }
 }
@@ -487,60 +585,6 @@ fun FilmGridItem(film: ApiFilmSummary, onClick: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             )
         }
-    }
-}
-
-@Composable
-fun RecentlyViewedItem(film: ApiFilmSummary, onClick: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .width(80.dp)
-            .clickable { onClick() }
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xFF242932))
-        ) {
-            val posterUrl = film.poster.bestUrl()
-            if (posterUrl != null) {
-                AsyncImage(
-                    model = posterUrl,
-                    contentDescription = film.name,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = film.name,
-                        color = Color.White,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = film.name,
-            color = Color.White,
-            fontSize = 11.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.fillMaxWidth()
-        )
     }
 }
 
