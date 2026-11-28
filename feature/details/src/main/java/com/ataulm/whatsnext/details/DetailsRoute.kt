@@ -290,13 +290,6 @@ fun DetailsScreen(
                     val description = film.description
                     if (!description.isNullOrBlank()) {
                         Text(
-                            text = "Synopsis",
-                            color = Color.White,
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
-                        Text(
                             text = description,
                             color = Color(0xFFE6EDF3),
                             fontSize = 14.sp,
@@ -309,6 +302,7 @@ fun DetailsScreen(
                     uiState.stats?.let { stats ->
                         RatingsDistribution(
                             stats = stats,
+                            hasRatedFilm = uiState.relationship?.rating?.let { it != FilmRating.UNRATED } ?: false,
                             modifier = Modifier.padding(bottom = 24.dp)
                         )
                     }

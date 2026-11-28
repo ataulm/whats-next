@@ -2,12 +2,19 @@
 <resources>
     <string name="something_went_wrong">Something went wrong</string>
 
-    <string name="ratings_title">Ratings</string>
-    <!-- %1$s is the average rating to one decimal place, %2$s is the formatted number of ratings -->
-    <plurals name="ratings_average_description">
-        <item quantity="one">Average rating %1$s out of 5, from %2$s rating</item>
-        <item quantity="other">Average rating %1$s out of 5, from %2$s ratings</item>
+    <string name="ratings_title">Audience score</string>
+    <string name="ratings_show">Show</string>
+    <string name="ratings_hide">Hide</string>
+    <!-- Spoken labels for the Show/Hide button, which is visually next to the "Audience score" heading -->
+    <string name="ratings_show_description">Show audience score</string>
+    <string name="ratings_hide_description">Hide audience score</string>
+    <!-- %s is a compact number of ratings: "5.3K" on screen, "5.3 thousand" when spoken -->
+    <plurals name="ratings_count">
+        <item quantity="one">%s rating</item>
+        <item quantity="other">%s ratings</item>
     </plurals>
+    <!-- %s is the average rating to one decimal place -->
+    <string name="ratings_average_description">Average rating %s out of 5</string>
     <!-- Share of ratings for a single bar, rounded to the nearest 5 -->
     <string name="ratings_percent">%d percent</string>
     <!-- %1$s is a ratings_percent string, %2$d is a whole number of stars -->
