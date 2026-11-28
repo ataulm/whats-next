@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="something_went_wrong">Something went wrong</string>
+
+    <string name="ratings_title">Ratings</string>
+    <!-- %1$s is the average rating to one decimal place, %2$s is the formatted number of ratings -->
+    <plurals name="ratings_average_description">
+        <item quantity="one">Average rating %1$s out of 5, from %2$s rating</item>
+        <item quantity="other">Average rating %1$s out of 5, from %2$s ratings</item>
+    </plurals>
+    <!-- Share of ratings for a single bar, rounded to the nearest 5 -->
+    <string name="ratings_percent">%d percent</string>
+    <!-- %1$s is a ratings_percent string, %2$d is a whole number of stars -->
+    <plurals name="ratings_bar_description_whole_star">
+        <item quantity="one">%1$s rated %2$d star</item>
+        <item quantity="other">%1$s rated %2$d stars</item>
+    </plurals>
+    <!-- %1$s is a ratings_percent string, %2$s is a fractional number of stars, e.g. 2.5 -->
+    <string name="ratings_bar_description_half_star">%1$s rated %2$s stars</string>
 </resources>

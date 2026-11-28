@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ataulm.letterboxd.ApiFilm
 import com.ataulm.letterboxd.ApiFilmRelationshipUpdateRequest
+import com.ataulm.letterboxd.ApiFilmStatistics
 import com.ataulm.letterboxd.LetterboxdRepository
 import com.ataulm.whatsnext.core.MainContext
 import com.ataulm.whatsnext.model.FilmRating
@@ -53,6 +54,9 @@ class DetailsController @Inject constructor(
                 return@launch
             }
 
+            // Community stats load alongside the relationship; the section is simply hidden if they fail.
+            launch { loadStats() }
+
             // 2. Fetch film relationship (optional - won't block details if unauthenticated)
             try {
                 val apiRelationship = letterboxdRepository.filmRelationship(filmId)
@@ -68,6 +72,16 @@ class DetailsController @Inject constructor(
                 // Simply mark loading as false and leave relationship as null
                 _uiState.update { it.copy(isLoading = false, relationship = null) }
             }
+        }
+    }
+
+    private suspend fun loadStats() {
+        try {
+            val stats = letterboxdRepository.filmStats(filmId)
+            _uiState.update { it.copy(stats = stats) }
+        } catch (exception: Exception) {
+            if (exception is CancellationException) throw exception
+            _uiState.update { it.copy(stats = null) }
         }
     }
 
@@ -162,6 +176,7 @@ class DetailsController @Inject constructor(
         @StringRes val errorMessageRes: Int? = null,
         val film: ApiFilm? = null,
         val relationship: FilmRelationship? = null,
-        val isUpdatingRelationship: Boolean = false
+        val isUpdatingRelationship: Boolean = false,
+        val stats: ApiFilmStatistics? = null
     )
 }

@@ -305,6 +305,14 @@ fun DetailsScreen(
                         )
                     }
 
+                    // How other members rated it
+                    uiState.stats?.let { stats ->
+                        RatingsDistribution(
+                            stats = stats,
+                            modifier = Modifier.padding(bottom = 24.dp)
+                        )
+                    }
+
                     // Directors
                     val directors = film.contributions?.find { it.type == "Director" }?.contributors ?: emptyList()
                     if (directors.isNotEmpty()) {
