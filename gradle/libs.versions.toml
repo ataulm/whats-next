@@ -16,7 +16,7 @@ sdk-target = "37"
 timber = "5.0.1"
 
 [libraries]
-androidx-activity-compose = { module = 'androidx.activity:activity-compose', version = '1.7.2' }
+androidx-activity-compose = { module = 'androidx.activity:activity-compose', version = '1.9.3' }
 androidx-annotation-jvm = { group = "androidx.annotation", name = "annotation-jvm", version = "1.7.0" }
 androidx-appcompat = 'androidx.appcompat:appcompat:1.6.1'
 androidx-compose-bom = { module = 'androidx.compose:compose-bom', version.ref = 'compose' }

@@ -3,6 +3,7 @@ package com.ataulm.whatsnext.details
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -37,17 +39,29 @@ import com.ataulm.letterboxd.ApiFilm
 import com.ataulm.letterboxd.ApiGenre
 import com.ataulm.letterboxd.ApiImage
 import com.ataulm.whatsnext.model.FilmRating
+import kotlinx.coroutines.flow.distinctUntilChanged
 import com.ataulm.whatsnext.model.FilmRelationship
 
 @Composable
 fun DetailsRoute(
     filmId: String,
     onBackClick: () -> Unit = {},
+    onScrollUnderStatusBarChange: (Float) -> Unit = {},
     controller: DetailsController = hiltViewModel()
 ) {
     val uiState by controller.uiState.collectAsStateWithLifecycle()
+    val scrollState = rememberScrollState()
+    val density = LocalDensity.current
+    LaunchedEffect(scrollState, density) {
+        // 0 at rest, 1 once the backdrop has mostly scrolled away and body content sits under the status bar.
+        val threshold = with(density) { BackdropScrollAwayThreshold.toPx() }
+        snapshotFlow { (scrollState.value / threshold).coerceIn(0f, 1f) }
+            .distinctUntilChanged()
+            .collect { onScrollUnderStatusBarChange(it) }
+    }
     DetailsScreen(
         uiState = uiState,
+        scrollState = scrollState,
         onBackClick = onBackClick,
         onWatchedToggle = { controller.toggleWatched() },
         onLikedToggle = { controller.toggleLiked() },
@@ -56,9 +70,13 @@ fun DetailsRoute(
     )
 }
 
+/** Backdrop is 240dp tall; past this much scroll, title and body text are passing under the status bar. */
+private val BackdropScrollAwayThreshold = 180.dp
+
 @Composable
 fun DetailsScreen(
     uiState: DetailsController.UiState,
+    scrollState: ScrollState = rememberScrollState(),
     onBackClick: () -> Unit = {},
     onWatchedToggle: () -> Unit = {},
     onLikedToggle: () -> Unit = {},
@@ -111,7 +129,7 @@ fun DetailsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(scrollState)
             ) {
                 // Header Backdrop Image
                 Box(
