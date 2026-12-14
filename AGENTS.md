@@ -13,7 +13,7 @@ Every pull request that changes anything the user can see needs screenshots in i
 - **Use real captures from a device or emulator** (`android screen capture --device <serial> --output <file>`). Compose preview renders are fine as extras, but not as the only evidence.
 - **For accessibility changes**, add evidence of what TalkBack gets, such as the relevant `android layout` output (content descriptions, roles, states) before and after.
 - **Keep personal data out of screenshots.** The repo is public. Don't show real credentials or other people's accounts, and crop or avoid notifications. For sign-in screens, leave the fields empty or use obviously fake values.
-- **Where images live:** don't commit screenshots to the code branch. Push them to the orphan `pr-assets` branch under `pr-<number>/` and embed them with `https://raw.githubusercontent.com/ataulm/whats-next/pr-assets/pr-<number>/<file>.png`. If you open the pull request before you have its number, add the screenshots straight after.
+- **Where images live:** never commit screenshots to the repo, on any branch. Upload them as GitHub attachments. Open the pull request in a browser that's signed in to GitHub, attach the images in the description editor, and save. They're hosted at `github.com/user-attachments/...`, outside the repo. GitHub's API and `gh` can't upload attachments, so this has to go through the website. If no signed-in browser is available, open the pull request without screenshots and say so, rather than finding another way to upload.
 - If a change can't be captured (for example a timing-only change), say so in the description and explain why.
 
 ## Secrets
