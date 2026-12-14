@@ -1,0 +1,36 @@
+# What's Next — Ideas
+
+A backlog of bugs, accessibility improvements, features, and cleanup to pick from. For what the app does today, see [spec.md](spec.md).
+
+## Accessibility & inclusive design
+
+The README calls out inclusive design as a core focus, and `RatingsDistribution` already sets a high bar. Bringing the rest of the app up to that standard:
+
+- **Make star ratings usable with TalkBack.** The 5 star targets currently have no content description, role, or state, and their touch targets are `26.dp` (well below the 48 dp minimum). Expose the current rating, support custom accessibility actions or an adjustable/stepper control, and enlarge touch targets.
+- **Report toggle state on Watched and Liked.** Announce whether each toggle is on or off (e.g. `toggleable` / `stateDescription`), not just "Watched" / "Liked".
+- **Clean up Home grid tile announcements.** Merge each tile into a single clickable semantics node and mark the poster decorative so TalkBack doesn't read the film title twice.
+- **Fix decorative image descriptions on Film Details.** Backdrop and Poster currently read as "Backdrop" and "Poster"; mark them decorative (`contentDescription = null`) or give them meaningful descriptions.
+- **Large font & contrast pass.** Check the Sign In card, Film Details metadata/cast rows, and Bottom "stories" bar at 200% font scale and verify colour contrast across muted text (`#5D6370`, `#888E9E`).
+
+## Bugs & UX polish
+
+- **Fix people search.** The placeholder says "Search films, directors, or cast...", but `SearchController` filters out everything except `FilmSearchItem`. Either support contributor results (paired with a person filmography screen below) or make the placeholder honest until people search is built.
+- **Keep search empty/no-results states above the keyboard.** Apply `imePadding()` so "Type to search films..." and "No results found" aren't hidden behind the keyboard.
+- **Show errors on failed relationship updates.** If toggling Watched, Liked, or Rating fails, surface a snackbar/message instead of silently reverting.
+- **Better sign-in error messages.** Distinguish wrong username/password from network failures instead of always showing "Something went wrong".
+- **Use a normal text keyboard for Username** on Sign In (currently `KeyboardType.Email`).
+- **Paginate Popular This Week.** Currently fetches only the first 50 films (`cursor = null`).
+- **Back button legibility on Film Details.** Check contrast over bright backdrops and scrolled text.
+
+## New features
+
+- **Person / contributor screen.** Make director and cast names on Film Details (and people in Search results) tappable to browse their films.
+- **Sign out & session expiry handling.** Wire up `LetterboxdRepository.logout()` in a profile/settings sheet, and route back to Sign In if a user's session is revoked or refresh fails.
+- **Watchlist.** Reintroduce adding/removing films on Film Details (`inWatchlist` is already in `FilmRelationship` and `LetterboxdApi.watchList` exists) and a way to browse your watchlist.
+- **Diary / logging.** Log a watch with date, rewatch flag, and optional review.
+- **More sections on Home.** Expand beyond "Popular This Week" (e.g. Friends' activity, From your watchlist, or genre filters).
+
+## Codebase & testing
+
+- **Remove dead View-based legacy code.** `SearchActivity`, `FilmActivity`, `WatchListActivity`, `Navigator`, XML layouts, and unused View/RecyclerView/ConstraintLayout dependencies are still compiled even though nothing launches them.
+- **Add tests.** Start with unit tests for `DetailsController`, `SearchController`, `SignInController`, and `LetterboxdRepositoryImpl` caching, plus Compose semantics tests for accessibility regressions.
