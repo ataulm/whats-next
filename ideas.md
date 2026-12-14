@@ -11,6 +11,9 @@ The README calls out inclusive design as a core focus, and `RatingsDistribution`
 - **Clean up Home grid tile announcements.** Merge each tile into a single clickable semantics node and mark the poster decorative so TalkBack doesn't read the film title twice.
 - **Fix decorative image descriptions on Film Details.** Backdrop and Poster currently read as "Backdrop" and "Poster"; mark them decorative (`contentDescription = null`) or give them meaningful descriptions.
 - **Large font & contrast pass.** Check the Sign In card, Film Details metadata/cast rows, and Bottom "stories" bar at 200% font scale and verify colour contrast across muted text (`#5D6370`, `#888E9E`).
+- **Haptic feedback.** Subtle tactile feedback when toggling Watched/Liked or stepping through half-stars.
+- **Custom TalkBack & long-press quick actions.** Let users act on film tiles directly (e.g. mark watched or add to watchlist) without having to open Film Details first.
+- **Reduce motion & adaptive layouts.** Respect the system "Reduce motion" setting and support landscape, tablet, and foldable screens cleanly.
 
 ## Bugs & UX polish
 
@@ -21,6 +24,9 @@ The README calls out inclusive design as a core focus, and `RatingsDistribution`
 - **Use a normal text keyboard for Username** on Sign In (currently `KeyboardType.Email`).
 - **Paginate Popular This Week.** Currently fetches only the first 50 films (`cursor = null`).
 - **Back button legibility on Film Details.** Check contrast over bright backdrops and scrolled text.
+- **Pull-to-refresh & offline cache indicator.** Add pull-to-refresh on Home and Film Details, and show a subtle banner when displaying cached offline data.
+- **Optimistic relationship updates.** Update Watched, Liked, and Rating immediately instead of locking the controls while the PATCH is in flight, rolling back with a snackbar if it fails.
+- **Manage the bottom "stories" bar.** Allow clearing or removing items from Recently Viewed, and consider showing a subtle watched/rated indicator on posters.
 
 ## New features
 
@@ -29,6 +35,10 @@ The README calls out inclusive design as a core focus, and `RatingsDistribution`
 - **Watchlist.** Reintroduce adding/removing films on Film Details (`inWatchlist` is already in `FilmRelationship` and `LetterboxdApi.watchList` exists) and a way to browse your watchlist.
 - **Diary / logging.** Log a watch with date, rewatch flag, and optional review.
 - **More sections on Home.** Expand beyond "Popular This Week" (e.g. Friends' activity, From your watchlist, or genre filters).
+- **"More by this director" / related films.** Add a strip at the bottom of Film Details so browsing flows naturally from one film to the next.
+- **Expandable cast & key crew.** Cast is currently hard-capped at 10; add a "Show all" option plus key crew (writer, cinematographer, composer).
+- **Friends' ratings on Film Details.** Show how friends rated a film, optionally hidden until you rate it (like the audience score).
+- **Guest / signed-out browsing.** Popular, Search, Film Details, and Stats only need the client token, so users could browse without signing in and see a "Sign in to track & rate" prompt in the relationship panel.
 
 ## Codebase & testing
 
