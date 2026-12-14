@@ -13,7 +13,12 @@ Every pull request that changes anything the user can see needs screenshots in i
 - **Use real captures from a device or emulator** (`android screen capture --device <serial> --output <file>`). Compose preview renders are fine as extras, but not as the only evidence.
 - **For accessibility changes**, add evidence of what TalkBack gets, such as the relevant `android layout` output (content descriptions, roles, states) before and after.
 - **Keep personal data out of screenshots.** The repo is public. Don't show real credentials or other people's accounts, and crop or avoid notifications. For sign-in screens, leave the fields empty or use obviously fake values.
-- **Where images live:** never commit screenshots to the repo, on any branch. Upload them as GitHub attachments. Open the pull request in a browser that's signed in to GitHub, attach the images in the description editor, and save. They're hosted at `github.com/user-attachments/...`, outside the repo. GitHub's API and `gh` can't upload attachments, so this has to go through the website. If no signed-in browser is available, open the pull request without screenshots and say so, rather than finding another way to upload.
+- **Where images live:** never commit screenshots to the PR's branch or `main`. Upload them as GitHub attachments (`github.com/user-attachments/...`) so they live outside the repo. Because `gh` can't upload attachments and browser tools may not have local filesystem access, use the temporary-branch upload flow:
+  1. Copy `before-<screen>.png` / `after-<screen>.png` into a throwaway `mktemp -d` git repo and push to a temporary branch `tmp-screenshots-pr-<N>` (keeps the working copy and PR branch untouched; never include sensitive data since a deleted commit can stay reachable by SHA for a while).
+  2. On `https://github.com/ataulm/whats-next/pull/<N>` in a signed-in browser, fetch each `/ataulm/whats-next/raw/<sha>/<name>.png`, attach it to `#fc-new_comment_field` via `DataTransfer`, wait for GitHub to insert the `https://github.com/user-attachments/assets/...` URL into `textarea#new_comment_field`, then clear the box without posting.
+  3. Embed the URLs in a Before/After table (`<img width="300" alt="..." src="URL">`) with `gh pr edit <N> --body-file ...`.
+  4. Reload the PR to verify every image loads from `user-attachments`, then delete the temporary branch (`git push origin --delete tmp-screenshots-pr-<N>`).
+  If no signed-in browser is available or any step fails, open the PR without screenshots and tell the user rather than committing images to the repo.
 - If a change can't be captured (for example a timing-only change), say so in the description and explain why.
 
 ## Secrets
