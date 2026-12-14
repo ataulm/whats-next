@@ -12,6 +12,13 @@ letterboxd_api_key=12345678
 letterboxd_api_secret=12345678
 ```
 
+Never commit these. To block commits that contain secrets, install [gitleaks](https://github.com/gitleaks/gitleaks) and enable the repo's pre-commit hook:
+
+```
+brew install gitleaks
+git config core.hooksPath .githooks
+```
+
 ## API
 The API is in closed beta and [documentation](https://api-docs.letterboxd.com/) may not be up to date. It might also be necessary to have your API key allow-listed to permit the `content:modify` scope (for write access).
 

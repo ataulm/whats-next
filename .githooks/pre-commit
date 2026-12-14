@@ -1,0 +1,19 @@
+#!/bin/sh
+# Blocks commits that contain secrets (API keys, tokens, private keys, ...).
+# Enable once per clone with: git config core.hooksPath .githooks
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+    echo "pre-commit: gitleaks is not installed, so staged changes can't be checked for secrets." >&2
+    echo "Install it with 'brew install gitleaks' (or see https://github.com/gitleaks/gitleaks)." >&2
+    exit 1
+fi
+
+gitleaks git --pre-commit --staged --redact --no-banner .
+status=$?
+if [ $status -ne 0 ]; then
+    echo "" >&2
+    echo "pre-commit: gitleaks found what looks like a secret in the staged changes. Commit blocked." >&2
+    echo "Remove it (keys belong in ~/.gradle/gradle.properties, see README)." >&2
+    echo "If it's a false positive, add a '# gitleaks:allow' comment on that line." >&2
+fi
+exit $status
