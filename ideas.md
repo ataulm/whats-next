@@ -25,7 +25,7 @@ The README calls out inclusive design as a core focus, and `RatingsDistribution`
 ## New features
 
 - **Person / contributor screen.** Make director and cast names on Film Details (and people in Search results) tappable to browse their films.
-- **Sign out & session expiry handling.** Wire up `LetterboxdRepository.logout()` in a profile/settings sheet, and route back to Sign In if a user's session is revoked or refresh fails.
+- **Account details, log in, and log out.** Right now the app only has log in and doesn't show anything about the signed-in account. Fetch `GET /me` (`LetterboxdApi.me()`) to show who you're signed in as (e.g. avatar, display name, username) in an account/profile screen or sheet, wire up log out (`LetterboxdRepository.logout()`), and route back to Sign In when a user logs out or their session is revoked/expired.
 - **Watchlist.** Reintroduce adding/removing films on Film Details (`inWatchlist` is already in `FilmRelationship` and `LetterboxdApi.watchList` exists) and a way to browse your watchlist.
 - **Diary / logging.** Log a watch with date, rewatch flag, and optional review.
 - **More sections on Home.** Expand beyond "Popular This Week" (e.g. Friends' activity, From your watchlist, or genre filters).
